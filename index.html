@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CI / Zuul Stability Dashboard</title>
+
+<style>
+body {
+    font-family: Segoe UI, sans-serif;
+    background: #0f172a;
+    color: white;
+    margin: 0;
+    padding: 30px;
+}
+
+.container {
+    max-width: 1200px;
+    margin: auto;
+}
+
+.dashboard {
+    background: #1e293b;
+    padding: 30px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+}
+
+.counter {
+    text-align: center;
+}
+
+.counter h1 {
+    font-size: 3rem;
+}
+
+.days {
+    font-size: 7rem;
+    font-weight: bold;
+    margin: 20px 0;
+}
+
+.healthy {
+    color: #22c55e;
+}
+
+.outage {
+    color: #ef4444;
+}
+
+.status {
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+.admin-panel {
+    background: #1e293b;
+    padding: 30px;
+    border-radius: 20px;
+}
+
+.admin-panel h2 {
+    margin-top: 0;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    margin-right: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+.danger {
+    background: #dc2626;
+}
+
+.danger:hover {
+    background: #b91c1c;
+}
+
+.info-box {
+    margin-top: 20px;
+    color: #cbd5e1;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="dashboard">
+        <div class="counter">
+            <h1>CI / Zuul Stability Dashboard</h1>
+
+            <div id="daysCounter" class="days healthy">
+                0
+            </div>
+
+            <div id="statusText" class="status">
+                HEALTHY
+            </div>
+
+            <p>
+                Last outage:
+                <strong id="lastOutageDate"></strong>
+            </p>
+        </div>
+    </div>
+
+    <div class="admin-panel">
+        <h2>Administration Panel</h2>
+
+        <div class="form-group">
+            <label>Status</label>
+            <select id="statusInput">
+                <option value="HEALTHY">HEALTHY</option>
+                <option value="OUTAGE">OUTAGE</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Last Outage Date</label>
+            <input type="datetime-local" id="outageDateInput">
+        </div>
+
+        <button onclick="saveSettings()">
+            Save Settings
+        </button>
+
+        <button class="danger" onclick="reportOutage()">
+            Report Outage Now
+        </button>
+
+        <div class="info-box">
+            Changes are stored locally in your browser.
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+const defaultData = {
+    status: "HEALTHY",
+    lastOutage: "2026-07-01T08:30"
+};
+
+function loadData() {
+    return JSON.parse(
+        localStorage.getItem("zuulDashboard") ||
+        JSON.stringify(defaultData)
+    );
+}
+
+function saveData(data) {
+    localStorage.setItem(
+        "zuulDashboard",
+        JSON.stringify(data)
+    );
+}
+
+function updateDashboard() {
+
+    const data = loadData();
+
+    const outageDate = new Date(data.lastOutage);
+    const now = new Date();
+
+    const diffDays =
+        Math.floor(
+            (now - outageDate) /
+            (1000 * 60 * 60 * 24)
+        );
+
+    const counter = document.getElementById("daysCounter");
+    const statusText = document.getElementById("statusText");
+
+    counter.textContent = diffDays;
+
+    document.getElementById("lastOutageDate")
+        .textContent = outageDate.toLocaleString();
+
+    statusText.textContent = data.status;
+
+    if (data.status === "HEALTHY") {
+        counter.className = "days healthy";
+        statusText.className = "status healthy";
+    } else {
+        counter.className = "days outage";
+        statusText.className = "status outage";
+    }
+
+    document.getElementById("statusInput").value =
+        data.status;
+
+    document.getElementById("outageDateInput").value =
+        data.lastOutage;
+}
+
+function saveSettings() {
+
+    const data = {
+        status: document.getElementById("statusInput").value,
+        lastOutage:
+            document.getElementById("outageDateInput").value
+    };
+
+    saveData(data);
+    updateDashboard();
+
+    alert("Settings saved.");
+}
+
+function reportOutage() {
+
+    const now = new Date();
+
+    const iso =
+        new Date(now.getTime() -
+        now.getTimezoneOffset()*60000)
+        .toISOString()
+        .slice(0,16);
+
+    saveData({
+        status: "OUTAGE",
+        lastOutage: iso
+    });
+
+    updateDashboard();
+
+    alert("Outage reported.");
+}
+
+updateDashboard();
+
+setInterval(updateDashboard, 60000);
+
+</script>
+
+</body>
+</html>
